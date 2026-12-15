@@ -1,0 +1,75 @@
+{
+  "name": "orbit-discord-console",
+  "productName": "Orbit",
+  "version": "1.2.1",
+  "description": "Discord Bot 管理コンソール",
+  "author": "Orbit Desktop",
+  "private": true,
+  "main": "app/main.cjs",
+  "scripts": {
+    "ui": "esbuild ui/index.js --bundle --outfile=app/ui.js --minify --legal-comments=none",
+    "start": "npm run ui && electron .",
+    "test": "node --test tests/*.test.cjs",
+    "test:loopback": "npm run ui && node tests/loopback.cjs",
+    "speech": "powershell.exe -NoProfile -File build/speech.ps1",
+    "dist": "npm run speech && npm run ui && electron-builder --win nsis --x64",
+    "test:desktop": "npm run ui && node tests/desktop.cjs"
+  },
+  "build": {
+    "appId": "jp.orbit.discordconsole",
+    "productName": "Orbit",
+    "asar": true,
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "npmRebuild": false,
+    "extraResources": [
+      {
+        "from": "build/OrbitSpeech.exe",
+        "to": "OrbitSpeech.exe"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "icon": "app/orbit.ico",
+      "artifactName": "Orbit-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": [
+        "ja_JP",
+        "en_US"
+      ],
+      "language": "1041",
+      "createDesktopShortcut": true
+    },
+    "electronLanguages": [
+      "ja",
+      "en-US"
+    ]
+  },
+  "dependencies": {
+    "@discordjs/voice": "0.19.2",
+    "discord.js": "14.28.1",
+    "opusscript": "0.0.8"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "lucide": "1.91.0",
+    "playwright-core": "1.66.0",
+    "prettier": "3.10.3"
+  },
+  "overrides": {
+    "tar": "8.1.8"
+  }
+}

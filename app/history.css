@@ -1,0 +1,501 @@
+.scroll:has(> #view > #history) {
+  padding: 18px 2.4%;
+  display: flex;
+  flex-direction: column;
+}
+#view:has(> #history) {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.historyPanel {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  overflow: hidden;
+  min-height: 490px;
+  flex: 1;
+  --control: #141623;
+  --soft: #24273b;
+  --line: #34384b;
+  --hoverItem: #aaaaef0c;
+}
+.light .historyPanel {
+  --control: #f5f6fc;
+  --soft: #edecfa;
+  --line: #dedfec;
+  --hoverItem: #8a76fc0d;
+}
+.historyPanel.inVoice {
+  height: calc(100vh - 105px);
+  min-height: 530px;
+}
+.historyTools,
+.historyBottom {
+  padding: 16px 20px 0;
+  flex: none;
+}
+.historyTools {
+  border-bottom: 1px solid var(--edge);
+}
+.historyBottom {
+  padding: 0 18px 15px;
+  border-top: 1px solid var(--edge);
+}
+.hbar,
+.histLabel,
+.scopeTabs,
+.post,
+.postBy,
+.postTools,
+.postReactions,
+.postDay,
+.reaction,
+#replyBox,
+#histFileName,
+.emojiBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#history button {
+  font-size: 13px;
+}
+#history .hbar button:not(.ib) {
+  padding: 7px 12px;
+}
+#history .hbar :is(select, input) {
+  font-size: 14px;
+  min-height: 38px;
+  padding-block: 8px;
+}
+.scopeTabs {
+  background: var(--control);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+#history .hbar .scopeTabs button {
+  min-height: 30px;
+  background: none;
+  border: 0;
+  padding: 5px 10px;
+  gap: 5px;
+  color: var(--muted);
+  border-radius: 7px;
+}
+.scopeTabs svg {
+  width: 15px;
+}
+#history .scopeTabs button.chosen,
+.emojiBar button.chosen {
+  background: #7964f3;
+  color: white;
+  box-shadow: 0 2px 7px #251b7536;
+}
+#history .scopeTabs button:not(.chosen):hover {
+  background: #a499f723;
+  color: var(--tone);
+}
+#history #historyChannel {
+  font-size: 15px;
+  font-weight: 600;
+}
+.historyTools > .hbar + .hbar {
+  margin-top: 11px;
+}
+.histLabel b {
+  white-space: nowrap;
+  font-size: 13px;
+}
+.histLabel svg {
+  color: var(--tone);
+}
+.histLabel small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#history .searchBar select {
+  width: 138px;
+}
+#history .finder #histTerm {
+  padding-left: 40px;
+}
+#histSummary {
+  min-height: 42px;
+  padding: 4px 0;
+}
+#history #histSummary button {
+  min-height: 28px;
+  padding: 3px 6px;
+}
+#histSummary .hbar {
+  flex-shrink: 0;
+}
+#history .intentHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  margin: 6px 0;
+}
+.missingBody {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.missingBody button.link {
+  min-height: 24px;
+  padding: 1px 4px;
+  font-size: 13px;
+}
+#postList {
+  position: relative;
+  overflow-y: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+  flex: 1;
+  min-height: 110px;
+  padding: 0 9px 14px 16px;
+  background: var(--bg);
+}
+#postList:focus-visible {
+  outline-offset: -3px;
+}
+.postDay {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  padding: 16px 7px 9px;
+  gap: 14px;
+}
+.postDay::before,
+.postDay::after {
+  height: 1px;
+  background: var(--edge);
+  flex: 1;
+  content: '';
+}
+.post {
+  padding: 12px 10px;
+  gap: 13px;
+  align-items: flex-start;
+  border-radius: 10px;
+  transition: background 0.15s;
+}
+.post:hover,
+.post:focus-within {
+  background: var(--hoverItem);
+}
+.post.focusedPost {
+  background: #8871ff24;
+  box-shadow: inset 3px 0 var(--accent);
+}
+.post .avatar {
+  border-radius: 50%;
+  height: 38px;
+  width: 38px;
+  margin-top: 3px;
+}
+.post:nth-of-type(3n + 1) span.avatar {
+  background: #284d68;
+  color: #97deff;
+}
+.post:nth-of-type(3n + 2) span.avatar {
+  background: #493569;
+  color: #d9b9ff;
+}
+.post:nth-of-type(3n) span.avatar {
+  background: #1d504a;
+  color: #84f3cd;
+}
+.postBy {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#history .author {
+  color: inherit;
+  background: none;
+  border: 0;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 0;
+  padding: 0;
+  min-height: 20px;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#history .author:hover {
+  color: var(--tone);
+  text-decoration: underline;
+}
+.postBy time,
+.postBy small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.botLabel {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: white;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #7159dc;
+}
+.post .message {
+  color: inherit;
+  margin-top: 3px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.postBy svg,
+#history .selectedPin {
+  color: #ffc26d;
+}
+.light .postBy svg,
+.light #history .selectedPin {
+  color: #99540a;
+}
+#history .postTools button {
+  width: 29px;
+  height: 29px;
+  min-height: 29px;
+}
+.postTools {
+  gap: 1px;
+  flex-shrink: 0;
+}
+.postTools .ib.red {
+  opacity: 0.72;
+}
+.postTools .ib:hover {
+  background: #9b8cef2b;
+  color: var(--tone);
+}
+#history .replyRef {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.postEmbed {
+  margin: 6px 0 3px;
+  border-radius: 7px;
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  padding: 9px 13px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  max-height: 190px;
+  overflow: auto;
+}
+.fileChip {
+  max-width: 100%;
+  margin: 7px 8px 0 0;
+  padding: 7px 11px;
+}
+.fileChip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.fileChip svg {
+  color: var(--tone);
+}
+.fileChip small {
+  font-size: 12px;
+}
+.filePreview {
+  max-height: 62vh;
+  max-width: 100%;
+  object-fit: contain;
+  align-self: center;
+}
+.postReactions {
+  margin-top: 7px;
+  flex-wrap: wrap;
+}
+.reaction {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 3px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--soft);
+  gap: 4px;
+}
+.reaction.mine {
+  border-color: var(--accent);
+  color: var(--tone);
+}
+#histPager {
+  padding: 9px 0;
+}
+#history #histPager button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  min-height: 30px;
+  padding: 4px 7px;
+  gap: 5px;
+}
+#history #histPager button:enabled:hover {
+  background: var(--soft);
+  color: var(--tone);
+}
+#history #histPager button:disabled {
+  opacity: 0.38;
+}
+#history #histPager [data-do='histNext'] {
+  flex-direction: row-reverse;
+  color: var(--tone);
+}
+#histPager .hbar {
+  gap: 4px;
+}
+.histSend {
+  border: 1px solid var(--line);
+  padding: 6px 7px 6px 14px;
+  background: var(--control);
+  border-radius: 11px;
+}
+.histSend:focus-within {
+  border-color: var(--accent);
+}
+#histBody {
+  border: 0;
+  background: none;
+  line-height: 1.55;
+  min-height: 34px;
+  height: auto;
+  max-height: 110px;
+  field-sizing: content;
+  resize: none;
+  padding: 6px;
+  font-size: 15px;
+}
+#replyBox,
+#histFileName {
+  padding: 7px 12px;
+  background: var(--soft);
+  border-radius: 8px;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  color: var(--tone);
+  font-size: 13px;
+}
+#replyBox span,
+#histFileName {
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#histFileName {
+  margin: 6px 0 0;
+}
+#history #replyBox button,
+#history #histFileName button {
+  min-height: 20px;
+  height: 20px;
+  margin-left: auto;
+}
+.emojiBar {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.emojiBar button {
+  padding: 7px 9px;
+  font-size: 20px;
+}
+.postMenu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.postMenu button {
+  justify-content: flex-start;
+}
+.postPreview {
+  background: var(--inset);
+  padding: 12px 16px;
+  border-radius: 10px;
+  max-height: 140px;
+  overflow: auto;
+}
+.light .postPreview .message {
+  color: var(--faint);
+}
+.big #history :is(button, small, select, input) {
+  font-size: 15px;
+}
+.big #history :is(.message, .author, #histBody) {
+  font-size: 17px;
+}
+@media (max-width: 1130px), (max-height: 750px) {
+  .scroll:has(> #view > #history) {
+    padding: 11px 13px;
+  }
+  .historyTools {
+    padding: 11px 12px 0;
+  }
+  .historyBottom {
+    padding: 0 12px 10px;
+  }
+  #history .hbar button:not(.ib) {
+    padding-inline: 8px;
+  }
+  #history .hbar .scopeTabs button {
+    padding-inline: 7px;
+  }
+  .post {
+    padding: 10px 6px;
+    gap: 10px;
+  }
+  .postTools {
+    gap: 0;
+  }
+  #history .postTools button {
+    width: 26px;
+  }
+  #histPager {
+    padding: 5px 0;
+  }
+  #histSummary {
+    min-height: 36px;
+  }
+  #history .searchBar select {
+    width: 125px;
+  }
+  #postList {
+    padding-left: 8px;
+  }
+}
+@media (max-width: 1080px) {
+  #history .scopeTabs button svg {
+    display: none;
+  }
+  #history .historyTools .hbar button svg + span {
+    display: inline;
+  }
+  #history .historyTools > .hbar button:not(.ib) svg {
+    display: none;
+  }
+  #history .hbar {
+    gap: 5px;
+  }
+  .big #history .hbar button:not(.ib) {
+    font-size: 13px;
+  }
+}
+.postTools.archived button:not([data-do='histMore']) {
+  display: none;
+}
