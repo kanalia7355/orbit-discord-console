@@ -1,6 +1,6 @@
 # Orbit ｜ Discord Bot 管理コンソール
 
-[Windows x64 版をダウンロード](https://github.com/sodane001/orbit-discord-console/releases/latest) ・ [投稿履歴](#過去の投稿を探す) ・ [開発手順](#開発)
+[Windows x64 版をダウンロード](https://github.com/sodane001/orbit-discord-console/releases/latest) ・ [投稿履歴](#過去の投稿を探す) ・ [開発手順](#開発) ・ [MITライセンス](LICENSE)
 
 Discord のチャンネルやロールの管理、投稿の検索と返信、ボイスチャットの音声送受信や日本語読み上げをひとつの画面から操作できます。Bot を用意する前に「デモを試す」で操作感を確認できます。
 
@@ -130,3 +130,11 @@ node tests/desktop.cjs release/win-unpacked/Orbit.exe
 - [Discord API で変更できるサーバー設定](https://docs.discord.com/developers/resources/guild#modify-guild)
 - [Auto Moderation](https://docs.discord.com/developers/resources/auto-moderation)
 - [Electron safeStorage](https://www.electronjs.org/docs/latest/api/safe-storage)
+
+## ライセンス
+
+Copyright (c) 2026 sodane001
+
+Orbit 本体は [MITライセンス](LICENSE) で公開しています。商用利用、改変、再配布が可能です。ソフトウェアの全部または重要な部分を複製・配布する際は、著作権表示と許諾表示を含めてください。
+
+第三者が提供するライブラリやアイコン、連携先の棒読みちゃんには、それぞれのライセンスや利用条件が適用されます。
