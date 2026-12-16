@@ -36,6 +36,7 @@ class VoiceRoom {
       this.error('音声送信に失敗しました。')
     })
     this.pending = []
+    this.tracks = []
     this.frames = []
     this.inputs = new Map()
     this.listen = false
@@ -55,7 +56,13 @@ class VoiceRoom {
       volume: this.volume,
       current: this.current?.label || '',
       queue: this.pending.length,
-      playing: !!this.current,
+      playing: !!this.current || !!this.tracks.length,
+      tracks: this.tracks.map(({ id, name, volume, pcm }) => ({
+        id,
+        name,
+        volume,
+        duration: pcm.length / 192000,
+      })),
     }
   }
   update() {
@@ -144,8 +151,7 @@ class VoiceRoom {
   }
   add(job) {
     if (!this.canSpeak()) throw Error('発言権限、サーバーミュート、ステージの状態を確認してください。')
-    if (this.pending.length >= 10 || (job.pcm && this.pending.filter((item) => item.pcm).length >= 2))
-      throw Error('再生待ちがいっぱいです。少しお待ちください。')
+    if (this.pending.length >= 10) throw Error('再生待ちがいっぱいです。少しお待ちください。')
     this.pending.push(job)
     this.next()
     this.update()
@@ -178,13 +184,44 @@ class VoiceRoom {
     this.next()
     this.update()
   }
-  stop() {
-    this.pending.length = 0
-    this.skip()
-    if (!this.mic) {
+  playMusic(files) {
+    if (this.closed || !this.canSpeak()) throw Error('音楽を送信できません。発言権限を確認してください。')
+    if (!Array.isArray(files) || !files.length || files.length + this.tracks.length > 4)
+      throw Error('音楽は同時に 4 曲まで再生できます。')
+    // Validate the entire selection before starting its first 20 ms frame.
+    const tracks = files.map(({ pcm, name }) => {
+      if (!(pcm instanceof Uint8Array) || !pcm.length || pcm.length % 4 || pcm.length > 192000 * 180)
+        throw Error('音声は 1 曲あたり 3 分以内にしてください。')
+      return {
+        id: randomUUID(),
+        name: String(name || '音声ファイル').slice(0, 160),
+        pcm: Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength),
+        offset: 0,
+        volume: 1,
+      }
+    })
+    this.tracks.push(...tracks)
+    this.start()
+    this.update()
+  }
+  stopMusic(id) {
+    this.tracks = id === undefined ? [] : this.tracks.filter((t) => t.id !== id)
+    if (!this.tracks.length && !this.mic && !this.current?.pcm) {
       this.stream = null
       this.player.stop(true)
     }
+    this.update()
+  }
+  trackVolume(id, value) {
+    const track = this.tracks.find((t) => t.id === id)
+    if (!track || !Number.isFinite(value)) throw Error('再生中の曲を確認してください。')
+    track.volume = Math.min(1, Math.max(0, value))
+    this.update()
+  }
+  stop() {
+    this.pending.length = 0
+    this.skip()
+    this.stopMusic()
   }
   // The audio player requests a single Opus packet every 20 ms. Do not pre-buffer microphone input.
   start() {
@@ -194,7 +231,7 @@ class VoiceRoom {
       objectMode: true,
       highWaterMark: 1,
       read() {
-        if (room.closed || room.stream !== this || (!room.current?.pcm && !room.mic)) {
+        if (room.closed || room.stream !== this || (!room.current?.pcm && !room.mic && !room.tracks.length)) {
           if (room.stream === this) room.stream = null
           this.push(null)
           return
@@ -214,16 +251,30 @@ class VoiceRoom {
       pcm = job?.pcm
     const mic = this.frames.shift()
     const output = Buffer.alloc(frame * 4)
+    const musicGain =
+      (pcm ? 0.35 : 1) /
+      Math.max(
+        1,
+        this.tracks.reduce((n, t) => n + t.volume, 0),
+      )
     for (let i = 0; i < frame; i++) {
       const input = mic ? mic.readInt16LE(i * 2) : 0
       for (let k = 0; k < 2; k++) {
         const offset = i * 4 + k * 2
-        const track =
-          pcm && job.offset + offset + 2 <= pcm.length
-            ? pcm.readInt16LE(job.offset + offset) * this.volume
-            : 0
-        output.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(track + input))), offset)
+        const voice = pcm && job.offset + offset + 2 <= pcm.length ? pcm.readInt16LE(job.offset + offset) : 0
+        let music = 0
+        for (const t of this.tracks) {
+          if (t.offset + offset < t.pcm.length) music += t.pcm.readInt16LE(t.offset + offset) * t.volume
+        }
+        const sample = (voice + music * musicGain) * this.volume + input
+        output.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(sample))), offset)
       }
+    }
+    let ended = false
+    for (const t of this.tracks) if ((t.offset += frame * 4) >= t.pcm.length) ended = true
+    if (ended) {
+      this.tracks = this.tracks.filter((t) => t.offset < t.pcm.length)
+      this.update()
     }
     if (pcm && (job.offset += frame * 4) >= pcm.length) this.skip()
     return this.encoder.encode(output, frame)

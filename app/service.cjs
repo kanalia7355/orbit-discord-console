@@ -348,7 +348,7 @@ class ConsoleBot {
       roles: [...g.roles.cache.values()].sort((a, b) => b.comparePositionTo(a)).map(role),
       vc: vc?.channel || null,
       room: vc?.state(),
-      playing: !!vc?.current,
+      playing: !!vc?.current || !!vc?.tracks.length,
     }
   }
   async run(op, p) {
@@ -390,6 +390,9 @@ class ConsoleBot {
       case 'volume':
       case 'skip':
       case 'stop':
+      case 'trackVolume':
+      case 'stopTrack':
+      case 'stopMusic':
       case 'play': {
         const v = this.voices.get(g.id)
         check(
@@ -426,14 +429,17 @@ class ConsoleBot {
             v.volume = Math.max(0, Math.min(1.5, p.value))
             break
           case 'play':
-            check(
-              p.pcm instanceof Uint8Array &&
-                p.pcm.length > 0 &&
-                p.pcm.length % 4 === 0 &&
-                p.pcm.length <= 192000 * 180,
-              '音声は 3 分以内にしてください。',
-            )
-            v.add({ pcm: Buffer.from(p.pcm), label: '音声ファイルを再生中' })
+            v.playMusic(p.tracks)
+            break
+          case 'trackVolume':
+            v.trackVolume(p.id, p.value)
+            break
+          case 'stopTrack':
+            check(typeof p.id === 'string')
+            v.stopMusic(p.id)
+            break
+          case 'stopMusic':
+            v.stopMusic()
             break
           case 'stop':
             v.stop()

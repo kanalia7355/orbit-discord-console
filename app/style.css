@@ -1300,6 +1300,36 @@ meter::-webkit-meter-optimum-value {
 .voiceOptions #rate {
   max-width: 105px;
 }
+#studio .track {
+  padding: 9px 0;
+  border-top: 1px solid var(--edge);
+}
+#studio .track b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#studio .track input[type='range'] {
+  width: 125px;
+  flex: none;
+}
+#studio .track small {
+  min-width: 44px;
+  text-align: right;
+}
+#studio #musicList:empty {
+  display: none;
+}
+#studio [data-do='bouyomiHelp'] {
+  align-self: flex-start;
+  padding: 2px 0;
+  min-height: 26px;
+}
+#bouyomiStatus:not(:empty) {
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--soft);
+}
 #studio textarea {
   resize: vertical;
   min-height: 83px;

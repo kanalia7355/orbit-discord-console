@@ -429,7 +429,7 @@ function messages() {
 let installed,
   chatLog = [],
   listenVol = 80,
-  preferred = '',
+  preferred = localStorage.orbitVoice || '',
   speed = 1
 function filterBox(placeholder) {
   return (
@@ -476,7 +476,7 @@ function drawRoom(data) {
   g.room = data
   if ($('#roomBadge')) $('#roomBadge').innerHTML = roomBadge()
   if (!$('#studio')) return
-  const { mic, listen, auto, current, queue, playing } = data
+  const { mic, listen, auto, current, queue, playing, tracks = [] } = data
   for (const [key, active, caption, onIcon, offIcon] of [
     ['monitor', listen, 'VC の音を聞く', Headphones, HeadphoneOff],
     ['mic', mic, 'マイクで話す', Mic, MicOff],
@@ -494,13 +494,32 @@ function drawRoom(data) {
     auto ? Square : Play,
     auto ? 'red' : 'soft',
     '',
-    !user.content || !installed?.length,
+    !user.content,
   )
   $('#autoLabel').innerHTML = auto ? '<span class="tag green">有効</span>' : '<span class="tag">オフ</span>'
   $('#source').disabled = $('#names').disabled = !!auto
-  $('#now').textContent = current || '再生待ちなし'
+  $('#now').textContent = current || (tracks.length ? '音楽を再生中' : '再生待ちなし')
   $('#queued').textContent = queue ? '次に ' + queue + ' 件' : ''
-  for (const a of ['stop', 'skip']) $('[data-do="' + a + '"]').disabled = !playing
+  $('[data-do="stop"]').disabled = !playing
+  $('[data-do="skip"]').disabled = !current
+  $('#musicCount').textContent = tracks.length + ' / 4 曲'
+  $('[data-do="stopMusic"]').disabled = !tracks.length
+  $('[data-do="play"]').disabled = tracks.length >= 4
+  const list = $('#musicList')
+  const key = JSON.stringify(tracks)
+  if (list.dataset.key !== key) {
+    list.dataset.key = key
+    list.innerHTML = tracks
+      .map((t) => {
+        const seconds = Math.ceil(t.duration)
+        const pct = Math.round(t.volume * 100)
+        return `<div class="track flex">${icon(Volume2, 16)}<b class="grow" title="${esc(t.name)}">${esc(t.name)}</b>
+        <small>${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}</small>
+        <input type="range" aria-label="${esc(t.name)} の音量" data-track="${esc(t.id)}" min="0" max="100" value="${pct}"><small>${pct}%</small>
+        ${btn('stopTrack', '停止', Square, '', t.id)}</div>`
+      })
+      .join('')
+  }
 }
 function speakers() {
   const people = findCh(g.vc)?.occupants.filter((p) => p.id !== user.id) || []
@@ -529,6 +548,10 @@ async function voice() {
     )
   if (!installed?.length) installed = await local('voiceNames').catch(() => [])
   const r = g.room
+  const voiceList = installed.map((v) => [v.name, v.name.replace('Microsoft ', '') + ' ・ ' + v.language])
+  voiceList.push(['bouyomi', '棒読みちゃん'])
+  preferred = r.auto?.name || (voiceList.some(([name]) => name === preferred) ? preferred : voiceList[0][0])
+  speed = r.auto?.rate || speed
   let chat
   try {
     chatLog = (await call('messages', { channel: g.vc })).slice(0, 15)
@@ -555,8 +578,9 @@ async function voice() {
  ${card(
    title(icon(Speech, 21) + ' テキスト読み上げ', '<small id="length">0 / 300</small>') +
      `<textarea id="say" rows="3" maxlength="300" placeholder="VC で読み上げたい文章を入力…" aria-label="読み上げる文章"></textarea>
- <div class="flex voiceOptions">${select('synthName', installed.length ? installed.map((v) => [v.name, v.name.replace('Microsoft ', '') + ' ・ ' + v.language]) : [['', '音声なし']], preferred, 'aria-label="声"')}${select('rate', levels, speed, 'aria-label="読み上げ速度"')}</div>
- <div class="between">${btn('preview', '試聴', Headphones, '', '', !installed.length)}${btn('speak', 'VC で読み上げ', AudioLines, 'primary', '', !installed.length)}</div>`,
+ ${btn('bouyomiHelp', '棒読みちゃん連携設定', Settings, 'link')}
+ <div class="flex voiceOptions">${select('synthName', voiceList, preferred, 'aria-label="声"')}${select('rate', levels, speed, 'aria-label="読み上げ速度"')}</div>
+ <div class="between">${btn('preview', '試聴', Headphones)}${btn('speak', 'VC で読み上げ', AudioLines, 'primary')}</div>`,
  )}
  ${card(
    title(icon(MessagesSquare, 20) + ' チャット自動読み上げ', '<span id="autoLabel"></span>') +
@@ -576,7 +600,17 @@ async function voice() {
  ${!installed.length ? '<p class="note">Windows の音声が見つかりません。「設定」→「時刻と言語」で日本語音声を追加してください。</p>' : ''}
  <div class="transport"><div class="flex grow">${icon(ListMusic, 20)}<b id="now"></b><small id="queued"></small></div>
  <div class="flex"><label for="sendVol">再生音量</label><input id="sendVol" aria-label="読み上げ・ファイル音量" type="range" min="0" max="150" value="${Math.round(r.volume * 100)}"><small id="sendPct">${Math.round(r.volume * 100)}%</small>
- ${ib('skip', '次へ', SkipForward)}${btn('stop', '再生停止', Square)}</div></div>
+ ${ib('skip', '次の読み上げへ', SkipForward)}${btn('stop', 'すべて停止', Square)}</div></div>
+ ${card(
+   title(
+     icon(FileAudio, 20) + ' 音楽の同時再生',
+     '<div class="flex"><small id="musicCount"></small>' +
+       btn('stopMusic', '音楽を全停止', Square, 'red') +
+       '</div>',
+   ) +
+     `<div class="flex"><input type="file" multiple accept="audio/*" id="audio" aria-label="音楽ファイルを選択">${btn('play', '追加して再生', Play, 'soft')}</div>
+    <small>複数選択で同時に開始します。1 曲 3 分以内・20 MB 以下。読み上げ中は音楽の音量を自動で下げます。</small><div id="musicList"></div>`,
+ )}
  ${card(
    title(
      icon(MessageCircle, 19) + ' VC チャット',
@@ -588,7 +622,6 @@ async function voice() {
      `<div class="flex">${input('vcText', '', 'maxlength="2000" placeholder="接続中の VC に文字で投稿…"')}${btn('vcSend', '送信', Send, 'primary')}</div><div class="chatLog" id="vcLog">${chat}</div>`,
  )}
  <div id="vcArchive" hidden></div>
- ${card(title(icon(FileAudio, 20) + ' 音声ファイル') + `<div class="flex"><input type="file" accept="audio/*" id="audio">${btn('play', '再生', Play, 'soft')}</div><small>3 分以内、20 MB 以下。再生音量は読み上げとファイルのみに適用されます。</small>`)}
  <small>${demo ? 'デモでは「試聴」だけがこの PC で鳴ります。マイクや VC には接続しません。' : '参加者に知らせてから受信してください。録音はしません。画面移動でマイクと受信がオフになります。'}</small>
  </div>`
 }
@@ -600,7 +633,7 @@ async function voiceCall(a, p = {}) {
   const result = await call(a, { ...p, session })
   if (g?.room?.session === session) drawRoom(result)
 }
-async function audioAction(a) {
+async function audioAction(a, id) {
   const r = g.room
   if (!r) throw Error('ボイスに接続してください。')
   const args = speechSettings()
@@ -666,6 +699,7 @@ async function audioAction(a) {
     }
     case 'auto': {
       const channel = r.auto ? null : value('source')
+      if (channel && !demo && args.name === 'bouyomi') await local('bouyomiCheck')
       if (
         channel &&
         channel !== g.vc &&
@@ -711,14 +745,31 @@ async function audioAction(a) {
       return voiceCall('stop')
     case 'skip':
       return voiceCall('skip')
+    case 'stopMusic':
+      return voiceCall(a)
+    case 'stopTrack':
+      return voiceCall(a, { id })
     case 'play':
       return play()
   }
 }
 async function play() {
-  const file = $('#audio').files[0]
-  if (!file || file.size > 20 * 1024 * 1024) throw Error('20 MB 以下の音声ファイルを選択してください。')
+  const el = $('#audio'),
+    files = [...el.files],
+    session = g.room.session
+  if (!files.length || files.some((f) => f.size > 20 * 1024 * 1024))
+    throw Error('1 曲 20 MB 以下の音声ファイルを選択してください。')
+  if (files.length + (g.room.tracks?.length || 0) > 4) throw Error('同時に再生できる曲は 4 曲までです。')
   const ctx = new OfflineAudioContext(2, 1, 48000)
+  const tracks = []
+  for (const file of files) {
+    tracks.push(await decodeTrack(ctx, file))
+    if (g?.room?.session !== session) throw Error('VC が変更されたため再生を中止しました。')
+  }
+  await voiceCall('play', { tracks })
+  el.value = ''
+}
+async function decodeTrack(ctx, file) {
   const audio = await ctx.decodeAudioData(await file.arrayBuffer()).catch(() => {
     throw Error('音声を読み込めません。MP3 または WAV をお試しください。')
   })
@@ -729,7 +780,7 @@ async function play() {
     for (let i = 0; i < track.length; i++)
       pcm[i * 2 + j] = Math.round(Math.min(1, Math.max(-1, track[i])) * 32767)
   }
-  await voiceCall('play', { pcm: new Uint8Array(pcm.buffer) })
+  return { name: file.name, pcm: new Uint8Array(pcm.buffer) }
 }
 const types = [
   [0, 'テキスト'],
@@ -1361,6 +1412,35 @@ async function threadList(id, active = true, pages = []) {
   )
 }
 async function action(a, id) {
+  if (a === 'bouyomiHelp') {
+    return dialog(
+      '棒読みちゃん連携',
+      `<p>手入力、チャットの自動読み上げ、履歴からの読み上げに使えます。声質は棒読みちゃん側で選びます。</p>
+       <ol><li>${btn('bouyomiSite', '公式配布ページ', ExternalLink, 'link')} から β21 を展開します。Windows の .NET Framework 3.5 が必要です。</li>
+       <li>棒読みちゃんを終了し、「プラグインを追加」で <b>BouyomiChan.exe</b> を選びます。同じフォルダーに Plugin_Orbit.dll を作成します。</li>
+       <li>棒読みちゃんを起動し、「その他」タブで <b>Orbit</b> を有効にします。</li>
+       <li>「接続確認」を押し、テキスト読み上げの声で「棒読みちゃん」を選んで試聴します。</li></ol>
+       <small>選択中は読み上げる文章をこの PC の棒読みちゃんに渡します。音声の受け渡しに一時 WAV ファイルを使います。</small>
+       <div id="bouyomiStatus" role="status"></div>`,
+      btn('bouyomiInstall', 'プラグインを追加', Plus) + btn('bouyomiCheck', '接続確認', Check, 'primary'),
+    )
+  }
+  if (a === 'bouyomiSite') return local(a)
+  if (a === 'bouyomiInstall' || a === 'bouyomiCheck') {
+    const status = $('#bouyomiStatus')
+    status.textContent = '処理中…'
+    try {
+      const success = await local(a)
+      status.textContent = !success
+        ? '選択をキャンセルしました。'
+        : a === 'bouyomiInstall'
+          ? '追加しました。棒読みちゃんを起動して Orbit を有効にしてください。'
+          : '接続できました。声の一覧から「棒読みちゃん」を選べます。'
+    } catch (e) {
+      status.textContent = e.message
+    }
+    return
+  }
   if (a === 'vcOpen') return call('openPost', { channel: g.vc, message: id })
   if (a === 'contentHelp') {
     return dialog(
@@ -1427,9 +1507,11 @@ async function action(a, id) {
       'stop',
       'skip',
       'play',
+      'stopTrack',
+      'stopMusic',
     ].includes(a)
   )
-    return audioAction(a)
+    return audioAction(a, id)
   if (a === 'size') {
     localStorage.size = document.documentElement.classList.toggle('big') ? 'big' : 'normal'
     return
@@ -1751,6 +1833,7 @@ document.addEventListener('input', (e) => {
     $('#listenPct').textContent = listenVol + '%'
   }
   if (el.id === 'sendVol') $('#sendPct').textContent = el.value + '%'
+  if (el.dataset.track) el.nextElementSibling.textContent = el.value + '%'
   if (el.id === 'filter') {
     let found = false
     for (const row of document.querySelectorAll('#view .list .row')) {
@@ -1763,6 +1846,8 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   const el = e.target
+  if (el.dataset.track)
+    return run(() => voiceCall('trackVolume', { id: el.dataset.track, value: +el.value / 100 }))
   switch (el.id) {
     case 'threadSource':
       return run(() => threadList(el.value, threadActive))
@@ -1773,6 +1858,7 @@ document.addEventListener('change', (e) => {
     case 'synthName':
     case 'rate':
       preferred = value('synthName')
+      localStorage.orbitVoice = preferred
       speed = +value('rate')
       if (g?.room?.auto) run(() => voiceCall('auto', { ...speechSettings(), channel: g.room.auto.source }))
       break

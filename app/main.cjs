@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, shell, safeStorage, session, clipboard } = require('electron')
+const { app, BrowserWindow, ipcMain, shell, safeStorage, session, clipboard, dialog } = require('electron')
+const bouyomi = require('./bouyomi.cjs')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
@@ -50,6 +51,21 @@ async function dispatch(op, p) {
     }
     case 'voiceNames':
       return speech.voices()
+    case 'bouyomiSite':
+      return shell.openExternal('https://chi.usamimi.info/Program/Application/BouyomiChan/')
+    case 'bouyomiCheck':
+      return bouyomi.request()
+    case 'bouyomiInstall': {
+      const pick = await dialog.showOpenDialog(win, {
+        title: '棒読みちゃんのフォルダーに Plugin_Orbit.dll を追加',
+        buttonLabel: '連携プラグインを追加',
+        properties: ['openFile'],
+        filters: [{ name: 'BouyomiChan.exe', extensions: ['exe'] }],
+      })
+      if (pick.canceled) return false
+      await bouyomi.install(pick.filePaths[0])
+      return true
+    }
     case 'preview':
       return speech.synth(p)
     case 'prepareMic': {

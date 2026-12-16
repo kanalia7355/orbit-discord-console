@@ -280,6 +280,7 @@ export function makeDemo(perm) {
           volume: 1,
           playing: false,
           current: '',
+          tracks: [],
           queue: 0,
         }
         break
@@ -300,19 +301,31 @@ export function makeDemo(perm) {
       case 'volume':
         g.room.volume = p.value
         return g.room
-      case 'speak':
       case 'play':
-        if (g.room.playing) g.room.queue++
-        else g.room.current = op === 'play' ? '音声ファイルを再生中' : '指定文を読み上げ中'
+        for (const t of p.tracks)
+          g.room.tracks.push({ id: uid(), name: t.name, duration: t.pcm.length / 192000, volume: 1 })
+        g.room.playing = true
+        return g.room
+      case 'trackVolume':
+        g.room.tracks.find((t) => t.id === p.id).volume = p.value
+        return g.room
+      case 'stopTrack':
+      case 'stopMusic':
+        g.room.tracks = g.room.tracks.filter((t) => op === 'stopTrack' && t.id !== p.id)
+        g.room.playing = !!(g.room.current || g.room.tracks.length)
+        return g.room
+      case 'speak':
+        if (g.room.current) g.room.queue++
+        else g.room.current = '指定文を読み上げ中'
         g.room.playing = true
         return g.room
       case 'skip':
-        if (g.room.queue) {
-          g.room.queue--
-          return g.room
-        }
+        if (g.room.queue) g.room.queue--
+        else g.room.current = ''
+        g.room.playing = !!(g.room.current || g.room.tracks.length)
+        return g.room
       case 'stop':
-        Object.assign(g.room, { playing: false, current: '', queue: 0 })
+        Object.assign(g.room, { playing: false, current: '', queue: 0, tracks: [] })
         return g.room
       case 'channel':
         if (ch) Object.assign(ch, p.data)
